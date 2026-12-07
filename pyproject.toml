@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "factcheck-lens"
+version = "0.1.0"
+description = "Evidence-grounded news & claim verification engine with entity-conflict deduplication, bilingual verdict aggregation, LLM stance verification, fallacy analysis, and FastAPI service."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Juan David Quijano Bustos" }]
+keywords = [
+  "fact-checking",
+  "news-verification",
+  "misinformation",
+  "llm",
+  "rag",
+  "nlp",
+  "fastapi",
+  "ai-engineering",
+]
+dependencies = [
+  "pydantic>=2.10,<3.0",
+  "httpx>=0.27,<1.0",
+  "fastapi>=0.115,<1.0",
+]
+
+[project.optional-dependencies]
+server = ["uvicorn[standard]>=0.34,<1.0"]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://github.com/114juan/factcheck-lens"
+Repository = "https://github.com/114juan/factcheck-lens"
+Issues = "https://github.com/114juan/factcheck-lens/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
