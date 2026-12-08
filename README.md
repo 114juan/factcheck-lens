@@ -1,14 +1,12 @@
 # factcheck-lens
 
-`v0.1.0` · `Python 3.10+` · `FastAPI + Pydantic` · `MIT License`
+`v0.1.0` · `Python 3.10+` · `FastAPI + Pydantic` · `MIT`
 
-**Evidence-grounded news & claim verification engine featuring entity-conflict deduplication, bilingual verdict aggregation, live URL resolution, two-stage stance verification, and index-cited logical fallacy analysis.**
+Python + FastAPI pipeline for checking news claims against live web sources. Bring your own search API, ClaimReview client, and LLM behind simple Python protocols.
 
-Designed as a clean, vendor-agnostic core extracted from production civic fact-checking architecture: swap any ClaimReview registry, web search provider, or LLM behind minimal Python protocols without leaking infrastructure into domain logic.
+Built to fix common RAG fact-checking bugs: country swaps in embedding search (`Colombia` vs. `Chile`), dead or redirected URLs, and LLMs citing links that do not exist.
 
----
-
-## Architecture
+## Flow
 
 ```mermaid
 flowchart LR
@@ -23,26 +21,24 @@ flowchart LR
     Reason --> Report
 ```
 
-## Core Engineering Highlights
+## Modules
 
 | Module | What it solves |
 | --- | --- |
-| `factcheck_lens.entity_guard` | Prevents embedding-similarity false positives where *"In Colombia voting is voluntary"* collides with *"In Chile voting is voluntary"* by requiring named-entity compatibility (EN/ES geographic gazetteer + proper nouns). |
-| `factcheck_lens.sources` | Zero-LLM query expansion, URL deduplication, stable trust-tier ranking, and async `httpx` redirect resolution that filters dead `404`/`5xx` links and bare homepages while respecting bot-gated `403`/`429` newsrooms. |
-| `factcheck_lens.stance` | Two-stage evidence filtering: zero-cost geographic prefilter (immune to Title-Case headline noise) followed by batched LLM stance classification (`supports`, `refutes`, `context`, `unrelated`) with graceful outage degradation. |
-| `factcheck_lens.verdict` | Ordered bilingual (EN/ES) fact-checker rating classifier (`"mostly false"` / `"mayormente falso"` evaluated before `"false"` / `"falso"`) + majority-vote verdict aggregation with tie -> `mixed` handling. |
-| `factcheck_lens.reasoning` | Decomposes claims into `premise_1`, `premise_2`, `conclusion`, and `fallacies`, forcing the model to cite evidence strictly by 1-based integer indices (`evidence_used: [1, 3]`) so URLs can never be fabricated. |
-| `factcheck_lens.api` | Ready-to-mount FastAPI app (`GET /health`, `POST /v1/verify`) with Pydantic validation and full OpenAPI docs. |
+| `factcheck_lens.entity_guard` | Stops embedding-similarity collisions like *"In Colombia voting is voluntary"* matching *"In Chile voting is voluntary"* by checking named-entity overlap (EN/ES geographic gazetteer + proper nouns). |
+| `factcheck_lens.sources` | Zero-LLM query expansion, URL deduplication, trust-tier ranking, and async `httpx` redirect resolution that drops dead `404`/`5xx` links and bare homepages while keeping bot-gated `403`/`429` newsrooms. |
+| `factcheck_lens.stance` | Two-stage filtering: zero-cost geographic prefilter (immune to Title-Case headline noise) plus batched LLM stance tagging (`supports`, `refutes`, `context`, `unrelated`) that falls back safely if the LLM provider times out. |
+| `factcheck_lens.verdict` | Ordered bilingual (EN/ES) rating mapper (`"mostly false"` / `"mayormente falso"` checked before `"false"` / `"falso"`) and majority-vote verdicting with ties mapped to `mixed`. |
+| `factcheck_lens.reasoning` | Breaks claims into `premise_1`, `premise_2`, `conclusion`, and `fallacies`, forcing the model to cite evidence strictly by 1-based integer index (`evidence_used: [1, 3]`) so it cannot invent URLs. |
+| `factcheck_lens.api` | FastAPI app (`GET /health`, `POST /v1/verify`) with Pydantic validation and OpenAPI docs. |
 
----
-
-## Installation
+## Install
 
 ```bash
 pip install -e ".[dev,server]"
 ```
 
-## Quickstart
+## Usage
 
 ### Python Pipeline
 
@@ -65,7 +61,7 @@ report = asyncio.run(
 print(report.verdict, report.grounded, report.summary)
 ```
 
-### Entity-Conflict Deduplication Guard
+### Entity-Conflict Guard
 
 ```python
 from factcheck_lens import claims_conflict
@@ -85,16 +81,20 @@ app = create_app(VerificationPipeline())
 # Run with: uvicorn my_module:app --reload
 ```
 
----
+## Limitations
 
-## Running Tests
+- Output accuracy depends heavily on the search and ClaimReview providers you plug in.
+- The built-in geographic gazetteer covers major countries and demonyms, not every local town or regional alias.
+- Live HTTP URL resolution (`validate_urls=True`) adds network latency unless cached upstream or turned off for offline runs.
+
+## Tests
 
 ```bash
 pytest -v
 ```
 
-All unit and FastAPI integration tests mock HTTP transport and model providers so the suite runs offline in under one second.
+Unit and FastAPI tests mock HTTP transport and model providers so the suite runs offline in under one second.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

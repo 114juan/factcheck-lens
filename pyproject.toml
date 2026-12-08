@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "factcheck-lens"
 version = "0.1.0"
-description = "Evidence-grounded news & claim verification engine with entity-conflict deduplication, bilingual verdict aggregation, LLM stance verification, fallacy analysis, and FastAPI service."
+description = "FastAPI news and claim verification pipeline in Python: entity-conflict dedup, live URL redirect checks, geo + LLM stance filtering, and EN/ES verdicts."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
